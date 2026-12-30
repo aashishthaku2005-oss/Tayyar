@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tayyar: order ahead, pick up nearby</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f6f8f5;--card:#fff;--ink:#14241c;--mute:#5d6b63;--line:#dde4de;--green:#11573d;--on:#fff;--gold:#f4a81d;--soft:#e7f1ea;--red:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1713;--card:#18221d;--ink:#eaf2ed;--mute:#9fb0a6;--line:#2b3a32;--green:#5fd0a0;--on:#06251a;--soft:#203229;--red:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif}
+#app{max-width:640px;margin:auto;padding:0 16px 130px}
+h1,h2,h3,.brand{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.15;margin:18px 0 10px}h1{font-size:30px}h2{font-size:21px}h3{font-size:17px;margin:0}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 0}.brand{margin:0;font-size:24px;color:var(--green)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-weight:600;transition:transform .12s}button:active{transform:scale(.96)}button:disabled{opacity:.45}
+.go{background:var(--green);color:var(--on);border-color:var(--green)}.wide{width:100%;padding:13px;margin-top:10px}.bad{color:var(--red)}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:4px 0 10px}label{display:block;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.shop{cursor:pointer;border-top:7px solid;border-image:repeating-linear-gradient(90deg,#11573d 0 18px,#f4a81d 18px 36px) 7 0 0 0;border-radius:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.mute{color:var(--mute)}
+.tag{background:var(--soft);border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0}.chips button{white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.grid .card{margin:0;display:flex;flex-direction:column;gap:6px}
+.pic{height:96px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-size:48px;overflow:hidden}.pic img{width:100%;height:100%;object-fit:cover}
+.out .pic{filter:grayscale(1);opacity:.5}.step{display:flex;align-items:center;justify-content:space-between;gap:10px}.step button{padding:6px 13px}
+nav,.bar{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:auto}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px}nav button{flex:1;border:0}nav .on{background:var(--soft)}
+.bar{bottom:64px;padding:0 16px}.bar button{width:100%;padding:14px}
+.ticket{background:var(--gold);color:#2a1c00;border-radius:16px;padding:20px;text-align:center;border-bottom:4px dashed var(--bg)}.ticket b{display:block;font:800 46px 'Bricolage Grotesque',sans-serif}
+.tl{list-style:none;padding:0}.tl li{padding:0 0 18px 18px;border-left:3px solid var(--line);color:var(--mute)}.tl li.done{border-color:var(--green);color:var(--ink);font-weight:700}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats b{display:block;font-size:28px}
+#toast{position:fixed;top:12px;left:16px;right:16px;max-width:420px;margin:auto;background:var(--ink);color:var(--bg);padding:12px;border-radius:10px;text-align:center;display:none;z-index:9}
+body{font-size:18px}#app{padding-bottom:190px}button{min-height:52px}
+.help{position:sticky;top:6px;z-index:5;width:100%;background:var(--gold);color:#2a1c00;font-size:21px;font-weight:700;border:0}
+.pic{position:relative;height:130px;font-size:72px}.pic img{position:absolute;inset:0}.shop .pic{margin-bottom:8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.tile{padding:6px;font-size:19px}.tile.on{border:4px solid var(--green)}.tile .pic{height:96px;margin-bottom:6px;font-size:60px}
+.grid{grid-template-columns:1fr 1fr}.price{font-size:26px}.step button{min-width:52px;font-size:28px;background:var(--soft)}.step b{font-size:24px}
+.steps{display:flex;gap:4px;list-style:none;padding:0;text-align:center;font-size:14px}.steps li{flex:1;opacity:.5}.steps .on{opacity:1;font-weight:700}.steps span{display:block;font-size:30px}
+.big{text-align:center;font-size:21px}.big span{display:block;font-size:64px}.ticket span{display:block}
+.prog{list-style:none;padding:0}.prog li{display:flex;align-items:center;gap:12px;padding:14px;margin:8px 0;border:2px solid var(--line);border-radius:14px;opacity:.55}.prog .on{opacity:1;background:var(--soft);border-color:var(--green);font-weight:700}.prog span{font-size:40px}
+.line{display:flex;gap:12px;align-items:center;margin:12px 0}.line .pic{width:96px;height:96px;flex:none;font-size:48px}.line>div:last-child{flex:1}
+nav button span{display:block;font-size:28px}.bar{bottom:96px}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toast" role="status"></div>
+<script>
+/* ===== 1. SAMPLE DATA ===== */
+const AREAS=['Kothrud, Pune','Indiranagar, Bengaluru','Karol Bagh, Delhi'];
+const FLOW=['Pending','Accepted','Preparing','Ready for Pickup','Completed'];
+function seed(){
+ const shop=(id,name,area,addr,km,status='approved')=>({id,name,area,addr,km,status,o:'08:00',c:'22:00'});
+ const items=`s1|Aashirvaad Atta|5 kg|Staples|285|12|🌾
+s1|India Gate Basmati Rice|1 kg|Staples|165|20|🍚
+s1|Toor Dal|1 kg|Staples|170|15|🫘
+s1|Tata Salt|1 kg|Staples|28|40|🧂
+s1|Fortune Sunflower Oil|1 L|Staples|160|10|🌻
+s1|Amul Taaza Milk|500 ml|Dairy|29|30|🥛
+s1|Amul Butter|100 g|Dairy|62|0|🧈
+s1|Maggi Noodles|4 pack|Snacks|60|25|🍜
+s1|Parle-G Biscuits|800 g|Snacks|90|18|🍪
+s1|Tata Tea Premium|500 g|Beverages|300|9|🍵
+s1|Surf Excel|1 kg|Household|145|8|🧺
+s2|Onion|1 kg|Vegetables|35|50|🧅
+s2|Tomato|1 kg|Vegetables|40|30|🍅
+s2|Aashirvaad Atta|1 kg|Staples|62|14|🌾
+s3|Fresh Paneer|200 g|Dairy|90|10|🧀
+s3|Dahi|400 g|Dairy|40|16|🥣
+s3|Brown Bread|400 g|Bakery|50|0|🍞
+s4|Filter Coffee Powder|200 g|Beverages|130|12|☕
+s4|Idli Rava|1 kg|Staples|75|20|🌾
+s5|Rajma|1 kg|Staples|150|18|🫘
+s5|Haldi Powder|200 g|Spices|60|22|🌶️`;
+ return {area:AREAS[0],orders:[],carts:{},mine:[],seller:null,
+  shops:[shop('s1','Sumit General Store',AREAS[0],'Shop 4, Paud Road',0.4),shop('s2','Gupta Kirana & Sabzi',AREAS[0],'Near Karve Statue',0.9),shop('s3','Sharma Dairy Needs',AREAS[0],'Lane 7, Mayur Colony',1.3),shop('s4','Lakshmi Stores',AREAS[1],'12th Main Road',0.6),shop('s5','Verma Provision Store',AREAS[2],'Ajmal Khan Road',0.8),shop('s6','New Fresh Mart',AREAS[0],'Dahanukar Colony',1.8,'pending')],
+  products:items.split('\n').map((l,i)=>{const [s,name,unit,cat,price,stock,img]=l.split('|');return{id:'p'+i,shop:s,name,unit,cat,price:+price,stock:+stock,img}})};
+}
+/* ===== 2. DATA LAYER (replace with Supabase later) ===== */
+const KEY='tayyar-v1';
+const DB={
+ load(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch{return seed()}},
+ save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast('Could not save on this device. Data will reset on refresh.')}}
+};
+let S=DB.load(),R={p:'home'},armed=false;
+/* ===== 3. HELPERS ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rs=n=>'₹'+Number(n).toLocaleString('en-IN');
+const uid=p=>p+Date.now().toString(36)+Math.floor(Math.random()*99);
+const shopBy=id=>S.shops.find(s=>s.id===id),prod=id=>S.products.find(p=>p.id===id),order=id=>S.orders.find(o=>o.id===id);
+const isOpen=s=>{const t=new Date().toTimeString().slice(0,5);return t>=s.o&&t<s.c};
+const btn=(t,act,a='',cls='')=>`<button type="button" class="${cls}" data-act="${act}" data-a="${a}">${t}</button>`;
+const field=(label,name,val='',attr='')=>`<label>${label}<input name="${name}" value="${esc(val)}" required ${attr}></label>`;
+const areaSelect=(v,id='')=>`<select name="area" ${id}>${AREAS.map(a=>`<option value="${a}" ${a===v?'selected':''}>${a}</option>`).join('')}</select>`;
+const T=(en,hi)=>S.lang==='hi'?hi:en;
+const CATS=[['Staples','🌾','Ration','राशन','cat-ration'],['Vegetables','🥕','Vegetables','सब्जियां','cat-vegetables'],['Fruits','🍎','Fruits','फल','cat-fruits'],['Dairy','🥛','Milk and dairy','दूध और डेयरी','cat-dairy'],['Snacks','🍪','Snacks','स्नैक्स','cat-snacks'],['Household','🧹','Home items','घर का सामान','cat-home']];
+const group=c=>({Spices:'Staples',Beverages:'Staples',Bakery:'Snacks'})[c]||(CATS.some(x=>x[0]===c)?c:'Staples');
+const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+/* Shows file.jpg if uploaded beside index.html, else the big picture */
+const art=(icon,file)=>`<div class="pic"><span>${icon}</span><img src="${file}.jpg" alt="" loading="lazy" onerror="this.remove()"></div>`;
+const pic=p=>/^(data:|https:)/.test(p.img)?`<div class="pic"><img src="${esc(p.img)}" alt="${esc(p.name)}"></div>`:art(esc(p.img||'🛍️'),slug(p.name));
+const tiles=(act,on,list=CATS)=>`<div class="tiles">${list.map(c=>btn(art(c[1],c[4])+T(c[2],c[3]),act,c[0],'tile '+(on===c[0]?'on':''))).join('')}</div>`;
+const steps=n=>`<ol class="steps">${[['🥕','Choose items','सामान चुनें'],['🏪','Choose shop','दुकान चुनें'],['🛒','Order','ऑर्डर करें'],['🛍️','Collect','दुकान से सामान लें']].map(([i,en,hi],k)=>`<li class="${k<=n?'on':''}"><span>${i}</span>${T(en,hi)}</li>`).join('')}</ol>`;
+const cartLines=sid=>Object.entries(S.carts[sid]||{}).map(([id,q])=>({p:prod(id),q}));
+const total=l=>l.reduce((t,x)=>t+x.p.price*x.q,0);
+const count=()=>Object.values(S.carts).flatMap(c=>Object.values(c)).reduce((a,b)=>a+b,0);
+const stepper=(id,q)=>`<div class="step">${btn('−','dec',id)}<b>${q}</b>${btn('+','inc',id)}</div>`;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t.x);t.x=setTimeout(()=>t.style.display='none',3000)}
+function go(p,a,c){R={p,a,c};armed=false;try{history.pushState(R,'')}catch{}render();scrollTo(0,0)}
+function shopList(q='',cat){q=q.toLowerCase().trim();
+ const l=S.shops.filter(s=>{const ps=S.products.filter(p=>p.shop===s.id);return s.status==='approved'&&s.area===S.area&&(!cat||ps.some(p=>p.stock&&group(p.cat)===cat))&&(!q||s.name.toLowerCase().includes(q)||ps.some(p=>(p.name+' '+(p.hi||HI[p.name]||'')).toLowerCase().includes(q)))}).sort((a,b)=>a.km-b.km);
+ return l.map(s=>`<div class="card shop" data-act="shop" data-a="${s.id}" role="button" tabindex="0">${art('🏪',slug(s.name))}<h3>${esc(s.name)}</h3><div>${isOpen(s)?'🟢 '+T('Open','खुली है'):'🔴 '+T('Closed now','अभी बंद')}</div><div>📍 ${esc(s.addr)}</div></div>`).join('')||`<p class="card">${T('No shops found.','कोई दुकान नहीं मिली।')}</p>`}
+function orderCard(o,extra=''){return`<div class="card"><div class="row"><h3>Token ${o.token}</h3><span class="tag">${o.status}</span></div><div class="mute">${esc(shopBy(o.shop).name)}, ${new Date(o.time).toLocaleString('en-IN')}</div>${o.items.map(i=>`<div class="row"><span>${i.qty} × ${esc(i.name)} (${esc(i.unit)})</span><span>${rs(i.qty*i.price)}</span></div>`).join('')}<div class="row"><b>Total, cash on pickup</b><b>${rs(o.total)}</b></div>${extra}</div>`}
+/* ===== 4. CUSTOMER VIEWS ===== */
+const V={
+home:cat=>cat?`${steps(1)}${btn('⬅️ '+T('Back','वापस'),'nav','home')}<h1>${T('Choose a shop','दुकान चुनें')}</h1>${shopList('',cat)}`:`${steps(0)}<h1>${T('What do you need?','आपको क्या चाहिए?')}</h1>${tiles('group')}<h2>${T('Shops near you','पास की दुकानें')}</h2><label>📍 ${T('Your area','आपका इलाका')}${areaSelect(S.area,'id="area"')}</label><input id="search" type="search" placeholder="🔍 ${T('Search','खोजें')}" aria-label="Search"><div id="list">${shopList()}</div><p class="row">${btn(T('Shopkeeper','दुकानदार'),'nav','seller')}${btn('Admin','nav','admin')}</p>`,
+shop:id=>{const s=shopBy(id),all=S.products.filter(p=>p.shop===id),c=R.c||'All',l=cartLines(id);
+ return`${steps(2)}<h1>${esc(s.name)}</h1><p>📍 ${esc(s.addr)}<br>🕗 ${s.o} – ${s.c}${isOpen(s)?'':' 🔴 '+T('Closed now','अभी बंद')}</p>${tiles('cat',c,CATS.filter(x=>all.some(p=>group(p.cat)===x[0])))}${c!=='All'?btn(T('Show everything','सारा सामान देखें'),'cat','All','wide'):''}<div class="grid">${all.filter(p=>c==='All'||group(p.cat)===c).map(p=>{const q=S.carts[id]?.[p.id];return`<div class="card ${p.stock?'':'out'}">${pic(p)}<b>${esc(p.name)}</b><span>${esc(p.unit)}</span><b class="price">${rs(p.price)}</b>${!p.stock?`<b class="bad">❌ ${T('Out of stock','खत्म हो गया')}</b>`:q?stepper(p.id,q):btn('🛒 '+T('Add to cart','टोकरी में डालें'),'inc',p.id,'go')}</div>`}).join('')}</div>${l.length?`<div class="bar">${btn(`🛒 ${T('See basket','टोकरी देखें')} ${rs(total(l))}`,'nav','cart','go')}</div>`:''}`},
+cart:()=>`${steps(2)}<h1>🛒 ${T('Your basket','आपकी टोकरी')}</h1>`+(Object.keys(S.carts).map(sid=>{const l=cartLines(sid);return`<div class="card"><h3>${esc(shopBy(sid).name)}</h3>${l.map(({p,q})=>`<div class="line">${pic(p)}<div><b>${esc(p.name)}</b><br><b class="price">${rs(p.price*q)}</b>${q>p.stock?`<div class="bad">${T('Only '+p.stock+' left','सिर्फ़ '+p.stock+' बचे हैं')}</div>`:''}${stepper(p.id,q)}</div></div>`).join('')}<div class="row price"><span>${T('Total','कुल')}</span><b>${rs(total(l))}</b></div>${btn('✅ '+T('Order now','ऑर्डर करें'),'checkout',sid,'go wide')}</div>`}).join('')||`<div class="card big"><span>🛒</span>${T('Your basket is empty','टोकरी खाली है')}</div>${btn('🥕 '+T('Choose items','सामान चुनें'),'nav','home','go wide')}`),
+checkout:sid=>{const s=shopBy(sid),l=cartLines(sid);if(!l.length)return V.cart();return`${steps(2)}<h1>${T('Place your order','ऑर्डर करें')}</h1><div class="card">🏪 <b>${esc(s.name)}</b><br>📍 ${esc(s.addr)}<br>🕗 ${s.o} – ${s.c}</div><form data-form="place"><label>👤 ${T('Your name','आपका नाम')}<input name="name" required autocomplete="name"></label><label>📱 ${T('Mobile number','मोबाइल नंबर')}<input name="mobile" required inputmode="numeric" maxlength="10"></label><div class="card">💵 <b>${T('Pay at the shop','पैसे दुकान पर दें')}</b><br>🚶 ${T('No home delivery. Collect it yourself.','घर पर सामान नहीं आएगा। दुकान से खुद ले जाएं।')}</div><button class="go wide">✅ ${T('Send order','ऑर्डर भेजें')} ${rs(total(l))}</button></form>`},
+track:id=>{const o=order(id);if(!o)return V.orders();const s=shopBy(o.shop),n=FLOW.indexOf(o.status);
+ const [icon,msg]=n<0?['❌',T('Order refused. Do not pay.','दुकान ने ऑर्डर मना कर दिया। पैसे न दें।')]:n===4?['🎉',T('You got your items','सामान मिल गया')]:n===3?['🚶',T('Come and collect','सामान लेने आ जाएं')]:n===0?['⏳',T('Waiting for the shop','दुकान के जवाब का इंतज़ार करें')]:['✋',T('Do not go yet','अभी रुकें, दुकान न जाएं')];
+ return`${steps(3)}<div class="card big"><span>${icon}</span>${msg}</div><div class="ticket">${T('Show this number at the shop','दुकान पर यह नंबर दिखाएं')}<b>${o.token}</b><span>${esc(s.name)}</span></div>${n<0?'':`<ul class="prog">${[['📝','Order received','ऑर्डर मिला'],['📦','Packing your items','सामान तैयार हो रहा है'],['🛍️','Come and collect','सामान लेने आ जाएं']].map(([i,en,hi],k)=>`<li class="${n>k?'on':''}"><span>${i}</span>${T(en,hi)}${n>k+1||(!k&&n>0)?' ✅':''}</li>`).join('')}</ul><p class="card">📍 ${esc(s.addr)}<br>🕗 ${s.o} – ${s.c}</p>`}${orderCard(o)}`},
+help:()=>`<h1>${T('How to order','कैसे ऑर्डर करें?')}</h1>${[['🥕','Press the picture of what you need','जो चाहिए, उसकी तस्वीर दबाएं'],['🏪','Choose a shop','अपनी दुकान चुनें'],['🛒','Put items in the basket. Use + and −','“टोकरी में डालें” दबाएं। + और − से कम-ज़्यादा करें'],['📱','Write name and mobile, send the order','नाम और मोबाइल नंबर लिखें, ऑर्डर भेजें'],['⏳','Wait for “Come and collect”','“सामान लेने आ जाएं” दिखने तक रुकें'],['🛍️','Go to the shop, show the number, pay, take items','दुकान जाएं, नंबर दिखाएं, पैसे दें, सामान लें']].map(([i,en,hi],k)=>`<div class="card big"><span>${i}</span>${k+1}. ${T(en,hi)}</div>`).join('')}${btn('🥕 '+T('Start','शुरू करें'),'nav','home','go wide')}`,
+orders:()=>{const l=S.orders.filter(o=>S.mine.includes(o.id)).reverse();return'<h1>My orders</h1>'+(l.map(o=>orderCard(o,btn('Track order','track',o.id,'go wide'))).join('')||'<p class="card">No orders yet. Pick a shop to place your first one.</p>')},
+/* ===== 5. SHOPKEEPER VIEWS ===== */
+seller:(tab='new')=>{const s=shopBy(S.seller);
+ if(!s)return`<h1>Shopkeeper login</h1><p class="mute">Demo mode. PIN is 1234. This is not real security.</p><form data-form="login"><label>Your shop<select name="shop">${S.shops.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label>${field('PIN','pin','','type="password" inputmode="numeric"')}<button class="go wide">Log in</button></form><h2>Register a new shop</h2><form data-form="register">${field('Shop name','name')}${field('Address','addr')}${areaSelect(S.area)}<button class="wide">Send for approval</button></form>`;
+ const mine=S.orders.filter(o=>o.shop===s.id).reverse(),ps=S.products.filter(p=>p.shop===s.id);
+ let body;
+ if(tab==='products')body=btn('Add new product','edit','','go wide')+ps.map(p=>`<div class="card row"><div><b>${esc(p.name)}</b> (${esc(p.unit)})<br>${rs(p.price)}, ${p.stock?p.stock+' in stock':'<span class="bad">Out of stock</span>'}</div>${btn('Edit','edit',p.id)}</div>`).join('');
+ else if(tab==='profile')body=`<form data-form="profile">${field('Shop name','name',s.name)}${field('Address','addr',s.addr)}${areaSelect(s.area)}${field('Opens at','o',s.o,'type="time"')}${field('Closes at','c',s.c,'type="time"')}<button class="go wide">Save profile</button></form>${btn('Log out','logout','','wide')}`;
+ else{const done=tab==='done';body=mine.filter(o=>done===['Completed','Rejected'].includes(o.status)).map(o=>orderCard(o,`<p>${esc(o.name)}, <a href="tel:${o.mobile}">${o.mobile}</a></p><div class="row">${o.status==='Pending'?btn('Reject order','reject',o.id,'bad')+btn('Accept order','next',o.id,'go'):({Accepted:'Start preparing',Preparing:'Mark ready for pickup','Ready for Pickup':'Cash received, complete'})[o.status]?btn({Accepted:'Start preparing',Preparing:'Mark ready for pickup','Ready for Pickup':'Cash received, complete'}[o.status],'next',o.id,'go'):''}</div>`)).join('')||'<p class="card">No orders here yet.</p>'}
+ return`<h1>${esc(s.name)}</h1>${s.status!=='approved'?`<p class="card bad">Status: ${s.status}. Customers cannot see your shop until an admin approves it.</p>`:''}<div class="chips">${[['new','Orders'],['done','Completed'],['products','Products'],['profile','Profile']].map(([k,t])=>btn(t,'tab',k,k===tab?'go':'')).join('')}</div>${body}`},
+edit:id=>{const p=prod(id)||{};return`<h1>${id?'Edit product':'Add product'}</h1><form data-form="product">${field('Name','name',p.name)}${field('Pack size','unit',p.unit,'placeholder="1 kg"')}<label>${T('Category','किस्म')}<select name="cat">${CATS.map(c=>`<option value="${c[0]}" ${group(p.cat)===c[0]?'selected':''}>${T(c[2],c[3])}</option>`).join('')}</select></label>${field('Price (₹)','price',p.price,'type="number" min="1"')}${field('Stock quantity (0 means unavailable)','stock',p.stock,'type="number" min="0"')}<label>Hindi name (optional)<input name="hi" value="${esc(p.hi)}"></label><label>Photo (optional)<input id="photo" type="file" accept="image/*"></label><button class="go wide">Save product</button></form>${btn('Back','tab','products','wide')}`},
+/* ===== 6. ADMIN VIEW ===== */
+admin:()=>`<h1>Admin</h1><p class="mute">Open demo. Real admin login comes with the backend.</p><div class="stats">${[['Registered shops',S.shops.length],['Customers',new Set(S.orders.map(o=>o.mobile)).size],['Total orders',S.orders.length],['Completed sales',rs(S.orders.filter(o=>o.status==='Completed').reduce((t,o)=>t+o.total,0))]].map(([k,v])=>`<div class="card">${k}<b>${v}</b></div>`).join('')}</div><h2>Shops</h2>${[...S.shops].sort((a,b)=>(b.status==='pending')-(a.status==='pending')).map(s=>`<div class="card row"><div><b>${esc(s.name)}</b><br><span class="mute">${esc(s.area)}, ${s.status}</span></div>${s.status==='approved'?btn('Suspend','suspend',s.id,'bad'):btn('Approve','approve',s.id,'go')}</div>`).join('')}<h2>Orders</h2>${[...S.orders].reverse().map(o=>orderCard(o,`<div class="mute">${esc(o.name)}</div>`)).join('')||'<p class="card">No orders yet.</p>'}${btn(armed?'Tap again to erase all demo data':'Reset demo data','reset','','bad wide')}`
+};
+function render(){
+ const staff=['seller','edit','admin'].includes(R.p);
+ const n=(i,label,p)=>btn(`<span>${i}</span>${label}`,'nav',p,R.p===p?'on':'');
+ $('#app').innerHTML=`<header><span class="brand">Tayyar</span><span class="tag">${T('Demo','डेमो')}</span>${btn(T('हिन्दी','English'),'lang')}</header>${staff?'':btn('❓ '+T('How to order?','कैसे ऑर्डर करें?'),'nav','help','help')}${V[R.p](R.a)}<nav>${n('🏠',T('Home','घर'),'home')}${n('🛒',T('Basket','टोकरी')+' '+(count()||''),'cart')}${n('📦',T('My orders','मेरे ऑर्डर'),'orders')}</nav>`;
+}
+/* ===== 7. ACTIONS ===== */
+function change(pid,d){const p=prod(pid),c=S.carts[p.shop]||={},q=Math.max(0,(c[pid]||0)+d);
+ if(d>0&&q>p.stock)return toast('No more stock available');
+ q?c[pid]=q:delete c[pid];if(!Object.keys(c).length)delete S.carts[p.shop]}
+const A={
+ nav:p=>go(p),shop:id=>go('shop',id),checkout:id=>go('checkout',id),track:id=>go('track',id),tab:t=>go('seller',t),edit:id=>go('edit',id),
+ cat:c=>{R.c=c;render()},inc:id=>{change(id,1);DB.save();render()},dec:id=>{change(id,-1);DB.save();render()},
+ next:id=>{const o=order(id);o.status=FLOW[FLOW.indexOf(o.status)+1];DB.save();render();toast(`Token ${o.token}: ${o.status}`)},
+ reject:id=>{const o=order(id);o.status='Rejected';o.items.forEach(i=>{const p=prod(i.pid);if(p)p.stock+=i.qty});DB.save();render()},
+ approve:id=>{shopBy(id).status='approved';DB.save();render()},suspend:id=>{shopBy(id).status='suspended';DB.save();render()},
+ logout:()=>{S.seller=null;DB.save();go('seller')},
+ reset:()=>{if(!armed){armed=true;return render()}S=seed();DB.save();go('home')}
+};
+const F={
+ place:d=>{const sid=R.a,l=cartLines(sid);
+  if(!d.name.trim())return toast('Enter your name');
+  if(!/^[6-9]\d{9}$/.test(d.mobile))return toast('Enter a valid 10-digit mobile number');
+  if(shopBy(sid).status!=='approved')return toast('This shop is not taking orders');
+  if(!l.length||l.some(x=>x.q>x.p.stock))return toast('Some items are unavailable. Check your cart.');
+  const o={id:uid('o'),token:'T'+(101+S.orders.length),shop:sid,name:d.name.trim(),mobile:d.mobile,status:'Pending',time:Date.now(),total:total(l),items:l.map(({p,q})=>({pid:p.id,name:p.name,unit:p.unit,price:p.price,qty:q}))};
+  l.forEach(({p,q})=>p.stock-=q);S.orders.push(o);S.mine.push(o.id);delete S.carts[sid];DB.save();go('track',o.id)},
+ login:d=>{if(d.pin!=='1234')return toast('Wrong PIN. The demo PIN is 1234.');S.seller=d.shop;DB.save();go('seller')},
+ register:d=>{const id=uid('s');S.shops.push({id,...d,km:0,o:'09:00',c:'21:00',status:'pending'});S.seller=id;DB.save();go('seller')},
+ profile:d=>{Object.assign(shopBy(S.seller),d);DB.save();render();toast('Profile saved')},
+ product:d=>{let p=prod(R.a);if(!p){p={id:uid('p'),shop:S.seller,img:'🛍️'};S.products.push(p)}
+  Object.assign(p,d,{price:+d.price,stock:Math.floor(+d.stock)});if(R.img)p.img=R.img;DB.save();go('seller','products');toast('Product saved')}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t)A[t.dataset.act](t.dataset.a)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.shop'))e.target.click()});
+document.addEventListener('submit',e=>{e.preventDefault();F[e.target.dataset.form](Object.fromEntries(new FormData(e.target)))});
+document.addEventListener('input',e=>{if(e.target.id==='search')$('#list').innerHTML=shopList(e.target.value)});
+document.addEventListener('change',e=>{
+ if(e.target.id==='area'){S.area=e.target.value;DB.save();render()}
+ if(e.target.id==='photo'&&e.target.files[0]){const i=new Image(),view=R;i.onload=()=>{const k=Math.min(1,300/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);view.img=c.toDataURL('image/jpeg',.7);toast('Photo ready. Tap Save product.')};i.src=URL.createObjectURL(e.target.files[0])}
+});
+addEventListener('popstate',e=>{R=e.state||{p:'home'};render()});
+addEventListener('storage',e=>{if(e.key===KEY){S=DB.load();if(!document.activeElement.matches('input,select'))render()}});
+/* ===== 8. LANGUAGE ===== */
+const HI=Object.fromEntries(`Shops=दुकानें
+Orders=ऑर्डर
+Seller=दुकानदार
+Admin=एडमिन
+Order from home. Skip the queue.=घर से ऑर्डर करें। लाइन में न लगें।
+Your local shop packs it. You collect it and pay.=दुकान सामान पैक करेगी। आप जाकर लें और पैसे दें।
+Your area=आपका इलाका
+Search shops or products, like atta=दुकान या सामान खोजें, जैसे आटा
+Nearby shops=पास की दुकानें
+Open=खुली है
+Closed now=अभी बंद
+No shops found. Try another search or area.=कोई दुकान नहीं मिली।
+All=सब
+Staples=राशन
+Dairy=डेयरी
+Snacks=नाश्ता
+Beverages=चाय-कॉफ़ी
+Household=घर का सामान
+Vegetables=सब्ज़ी
+Bakery=बेकरी
+Spices=मसाले
+Add to cart=टोकरी में डालें
+Out of stock=सामान खत्म
+No products yet.=अभी कोई सामान नहीं है।
+Your cart=आपकी टोकरी
+Total=कुल
+Go to checkout=आगे बढ़ें
+Your cart is empty.=आपकी टोकरी खाली है।
+Browse shops=दुकानें देखें
+Checkout=ऑर्डर पूरा करें
+Your name=आपका नाम
+Mobile number=मोबाइल नंबर
+10 digits=10 अंक
+Cash on Pickup=सामान लेते समय नकद पैसे दें
+Wait for "Ready for Pickup", then show your token number at the counter, check your items and pay.=सामान तैयार होने पर जाएँ, टोकन दिखाएँ, सामान जाँचें और पैसे दें।
+Place order=ऑर्डर भेजें
+Enter your name=अपना नाम लिखें
+Enter a valid 10-digit mobile number=सही 10 अंकों का मोबाइल नंबर लिखें
+This shop is not taking orders=यह दुकान अभी ऑर्डर नहीं ले रही
+Some items are unavailable. Check your cart.=कुछ सामान खत्म है। टोकरी देखें।
+No more stock available=इससे ज़्यादा सामान नहीं है
+Order placed=ऑर्डर भेज दिया
+Your pickup token=आपका टोकन नंबर
+Pending=इंतज़ार में
+Accepted=ऑर्डर मंज़ूर
+Preparing=पैक हो रहा है
+Ready for Pickup=सामान तैयार है
+Completed=पूरा हुआ
+Rejected=ऑर्डर रद्द
+The shop could not accept this order. You do not need to pay.=दुकान यह ऑर्डर नहीं ले सकी। पैसे नहीं देने हैं।
+Total, cash on pickup=कुल, सामान लेते समय दें
+My orders=मेरे ऑर्डर
+Track order=ऑर्डर देखें
+No orders yet. Pick a shop to place your first one.=अभी कोई ऑर्डर नहीं। कोई दुकान चुनें।
+Shopkeeper login=दुकानदार लॉगिन
+Demo mode. PIN is 1234. This is not real security.=डेमो: PIN 1234 है। यह असली सुरक्षा नहीं है।
+Your shop=आपकी दुकान
+Log in=अंदर जाएँ
+Wrong PIN. The demo PIN is 1234.=गलत PIN। डेमो PIN 1234 है।
+Register a new shop=नई दुकान जोड़ें
+Shop name=दुकान का नाम
+Address=पता
+Send for approval=मंज़ूरी के लिए भेजें
+Products=सामान
+Profile=दुकान की जानकारी
+Add new product=नया सामान जोड़ें
+Add product=सामान जोड़ें
+Edit=बदलें
+Edit product=सामान बदलें
+Name=नाम
+Pack size=पैक का साइज़
+Category=किस्म
+Price (₹)=दाम (₹)
+Stock quantity (0 means unavailable)=कितना स्टॉक (0 मतलब खत्म)
+Hindi name (optional)=हिन्दी नाम (ज़रूरी नहीं)
+Photo (optional)=फ़ोटो (ज़रूरी नहीं)
+Photo ready. Tap Save product.=फ़ोटो तैयार है। सेव करें।
+Save product=सेव करें
+Product saved=सामान सेव हो गया
+Back=वापस
+Opens at=खुलने का समय
+Closes at=बंद होने का समय
+Save profile=सेव करें
+Profile saved=सेव हो गया
+Log out=बाहर निकलें
+No orders here yet.=अभी कोई ऑर्डर नहीं।
+Reject order=ऑर्डर मना करें
+Accept order=ऑर्डर लें
+Start preparing=पैक करना शुरू करें
+Mark ready for pickup=सामान तैयार है
+Cash received, complete=पैसे मिल गए
+Kothrud, Pune=कोथरूड, पुणे
+Indiranagar, Bengaluru=इंदिरानगर, बेंगलुरु
+Karol Bagh, Delhi=करोल बाग, दिल्ली
+Sumit General Store=सुमित जनरल स्टोर
+Gupta Kirana & Sabzi=गुप्ता किराना और सब्ज़ी
+Sharma Dairy Needs=शर्मा डेयरी
+Lakshmi Stores=लक्ष्मी स्टोर्स
+Verma Provision Store=वर्मा प्रोविज़न स्टोर
+New Fresh Mart=न्यू फ्रेश मार्ट
+Aashirvaad Atta=आशीर्वाद आटा
+India Gate Basmati Rice=इंडिया गेट बासमती चावल
+Toor Dal=तूर दाल
+Tata Salt=टाटा नमक
+Fortune Sunflower Oil=फॉर्च्यून सूरजमुखी तेल
+Amul Taaza Milk=अमूल ताज़ा दूध
+Amul Butter=अमूल मक्खन
+Maggi Noodles=मैगी
+Parle-G Biscuits=पारले-जी बिस्कुट
+Tata Tea Premium=टाटा चाय
+Surf Excel=सर्फ़ एक्सेल
+Onion=प्याज़
+Tomato=टमाटर
+Fresh Paneer=ताज़ा पनीर
+Dahi=दही
+Brown Bread=ब्राउन ब्रेड
+Filter Coffee Powder=फ़िल्टर कॉफ़ी
+Idli Rava=इडली रवा
+Rajma=राजमा
+Haldi Powder=हल्दी पाउडर`.split('\n').map(l=>l.split('=')));
+const UNIT={kg:'किलो',g:'ग्राम',ml:'मिली',L:'लीटर',pack:'पैक',dozen:'दर्जन'};
+const RX=[
+[/^Demo, .*/,'डेमो'],
+[/^Collect from (.*), (\d\d:\d\d) to (\d\d:\d\d)\..*/,'$1 से सामान लें ($2 से $3)। सामान तैयार होने पर ही जाएँ। नकद पैसे रखें और टोकन दिखाएँ।'],
+[/^Closed now\. You can order and collect after opening/,'अभी बंद है। ऑर्डर दें, खुलने पर सामान लें'],
+[/^Open \(/,'खुली है ('],
+[/(\d\d:\d\d) to (\d\d:\d\d)/,'$1 से $2'],
+[/ km \(sample distance\)/,' किमी (नमूना)'],
+[/^Cart \((\d+)\)/,'टोकरी ($1)'],
+[/^View cart, /,'टोकरी देखें, '],
+[/^Place order, /,'ऑर्डर भेजें, '],
+[/^Token (\w+)/,'टोकन $1'],
+[/: (Pending|Accepted|Preparing|Ready for Pickup|Completed)$/,(m,x)=>': '+HI[x]],
+[/^Only (\d+) left.*/,'सिर्फ़ $1 बचे हैं। कम करें।'],
+[/(\d+) in stock/,'$1 स्टॉक में'],
+[/^Status: .*/,'दुकान को मंज़ूरी नहीं मिली है। ग्राहक इसे नहीं देख सकते।'],
+[/^Pick up from (.*)/,(m,n)=>tr(n)+' से सामान लें'],
+[/^(\d+) × (.*) \(([^()]*)\)$/,(m,q,n,u)=>q+' × '+tr(n)+' ('+tr(u)+')'],
+[/^\((.*)\)$/,(m,u)=>'('+tr(u)+')'],
+[/^(\d+) (kg|g|ml|L|pack|dozen)$/,(m,n,u)=>n+' '+UNIT[u]]];
+function tr(text){const k=text.trim();if(!k)return text;
+ let v=S.products.find(p=>p.name===k&&p.hi)?.hi||HI[k];
+ if(!v)v=RX.reduce((a,[r,x])=>a.replace(r,x),k);
+ return text.replace(k,()=>v)}
+new MutationObserver(()=>{if(S.lang!=='hi'||R.p==='admin')return;
+ for(const root of [$('#app'),$('#toast')]){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}}
+ document.querySelectorAll('[placeholder]').forEach(i=>i.placeholder=HI[i.placeholder]||i.placeholder)
+}).observe(document.body,{childList:true,subtree:true});
+A.lang=()=>{S.lang=S.lang==='hi'?'en':'hi';DB.save();render()};
+/* ===== 9. UPGRADE SAVED DATA: Hindi default, fruits ===== */
+function upgrade(){if(S.v===2)return;S.v=2;S.lang||='hi';
+ [['s1','Banana','केला','1 dozen',60,'🍌'],['s2','Apple','सेब','1 kg',160,'🍎'],['s2','Orange','संतरा','1 kg',90,'🍊']].forEach(([shop,name,hi,unit,price,img],i)=>S.products.push({id:'f'+i,shop,name,hi,unit,cat:'Fruits',price,stock:20,img}));DB.save()}
+A.group=c=>go('home',c);A.shop=id=>go('shop',id,R.p==='home'?R.a:undefined);
+const reset=A.reset;A.reset=()=>{reset();upgrade();render()};
+upgrade();
+render();
+</script>
+</body>
+</html>
