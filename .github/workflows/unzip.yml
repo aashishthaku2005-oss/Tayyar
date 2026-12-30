@@ -1,0 +1,12 @@
+on: {push: {paths: [tayyar.zip]}}
+permissions: {contents: write}
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          unzip -o tayyar.zip && rm tayyar.zip
+          git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -m unzip
+          git push
